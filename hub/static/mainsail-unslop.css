@@ -1,0 +1,249 @@
+/* Mainsail restyle, injected by klipper-webui into Mainsail's index.html.
+ * Applies the unslop rules (github.com/heydamir/unslop, CC BY 4.0, by @heydamir):
+ * quiet chrome, one accent, sentence case, weights 400/500, hairlines instead of shadows.
+ * Only overrides; Mainsail's features and layout stay as they are.
+ */
+@import url("/hub/static/tokens.css");
+
+/* ---------- colour: Vuetify theme variables ---------- */
+:root {
+  --v-primary-base: var(--k-accent) !important;
+  --v-primary-lighten1: var(--k-accent-hover) !important;
+  --v-primary-darken1: #c97a30 !important;
+  --v-anchor-base: var(--k-text) !important;
+  --v-secondary-base: var(--k-raised) !important;
+  --v-accent-base: var(--k-accent) !important;
+  --v-info-base: var(--k-text-2) !important;
+  --v-success-base: var(--k-pos) !important;
+  --v-error-base: var(--k-neg) !important;
+  --v-warning-base: var(--k-warn) !important;
+}
+
+.v-application.theme--dark,
+.theme--dark.v-application,
+.theme--dark .v-main { background: var(--k-page) !important; }
+
+/* ---------- type ---------- */
+.v-application,
+.v-application .text-h1, .v-application .text-h2, .v-application .text-h3,
+.v-application .text-h4, .v-application .text-h5, .v-application .text-h6,
+.v-application .headline, .v-application .title, .v-application .subtitle-1,
+.v-application .subtitle-2, .v-application .body-1, .v-application .body-2,
+.v-application .caption, .v-application .overline, .v-application .text-button {
+  font-family: var(--k-font) !important;
+}
+/* tabular figures only where numbers line up (Inter's tnum also widens hyphens) */
+.v-application td, .v-application th, .v-application .v-progress-linear,
+.v-application .v-input input, .v-application .v-slider { font-variant-numeric: tabular-nums; }
+.v-application {
+  font-feature-settings: "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+  color: var(--k-text);
+}
+.v-application .font-weight-bold,
+.v-application .font-weight-black,
+.v-application b, .v-application strong { font-weight: 500 !important; }
+
+/* sentence case everywhere: no uppercase tracked labels */
+.v-application .v-btn,
+.v-application .v-tab,
+.v-application .v-list-item__title,
+.v-application .v-subheader,
+.v-application .text-uppercase,
+.v-application .overline,
+.v-application .v-chip,
+.v-application .v-data-table-header th {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+/* mono for machine text: console, temps, coordinates, code */
+.v-application pre, .v-application code, .v-application kbd,
+.v-application .console-wrapper, .v-application .console-wrapper *,
+.v-application .v-alert__content .text-pre-wrap,
+.v-application .font-family-monospace,
+.v-application textarea.console-textarea,
+.v-application .cm-editor .cm-content { font-family: var(--k-mono) !important; }
+
+/* ---------- chrome: top bar and sidebar ---------- */
+.v-application .topbar.v-app-bar,
+.v-application header.topbar {
+  background: var(--k-deep) !important;
+  border-bottom: 1px solid var(--k-line) !important;
+  box-shadow: none !important;
+}
+.v-application .v-navigation-drawer {
+  background: var(--k-deep) !important;
+}
+.v-application .v-navigation-drawer__image { display: none !important; } /* decorative polygon texture */
+.v-application .v-navigation-drawer__border { background: var(--k-line) !important; }
+
+.v-application .v-navigation-drawer .v-list-item {
+  min-height: 36px;
+  margin: 2px 8px;
+  border-radius: var(--k-r);
+  border: 0 !important;
+  color: var(--k-text-2) !important;
+  transition: background-color var(--k-fast) var(--k-ease), color var(--k-fast) var(--k-ease);
+}
+.v-application .v-navigation-drawer .v-list-item::before { opacity: 0 !important; }
+.v-application .v-navigation-drawer .v-list-item:hover { background: var(--k-card); color: var(--k-text) !important; }
+.v-application .v-navigation-drawer .v-list-item--active {
+  background: var(--k-raised) !important;
+  color: var(--k-text) !important;
+  box-shadow: inset 0 0 0 1px var(--k-line) !important;
+}
+.v-application .v-navigation-drawer .v-list-item--active::after,
+.v-application .v-navigation-drawer .nav-item.active-nav-item { border-color: transparent !important; }
+.v-application .v-navigation-drawer .v-list-item__title {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 20px !important;
+}
+.v-application .v-navigation-drawer .v-list-item__icon { align-self: center !important; margin: 0 12px 0 0 !important; min-width: 20px; height: 20px; justify-content: center; }
+.v-application .v-navigation-drawer .v-list-item__icon .v-icon { color: inherit !important; font-size: 20px !important; height: 20px !important; width: 20px !important; }
+.v-application .v-navigation-drawer .v-list-item__icon .v-icon svg { width: 20px !important; height: 20px !important; }
+
+/* ---------- panels and cards ---------- */
+.v-application .v-card.panel,
+.v-application .v-card.v-sheet.theme--dark:not(.v-menu__content *):not(.v-dialog *) {
+  background: var(--k-card) !important;
+  border: 1px solid var(--k-line) !important;
+  border-radius: var(--k-r-card) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+.v-application .panel-toolbar,
+.v-application .panel .v-toolbar {
+  background: transparent !important;
+  border-bottom: 1px solid var(--k-line);
+  box-shadow: none !important;
+}
+.v-application .panel-toolbar .v-toolbar__title,
+.v-application .panel-toolbar .subheading {
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+.v-application .panel-toolbar .v-toolbar__title .v-icon { color: var(--k-muted) !important; }
+.v-application .panel .v-divider,
+.v-application .v-divider.theme--dark { border-color: var(--k-line) !important; }
+
+/* sub-sheets inside panels step one tone up instead of using shadows */
+.v-application .panel .v-sheet.theme--dark:not(.v-toolbar):not(.v-btn):not(.v-input *):not(.v-card) { background-color: transparent; }
+.v-application [class*="elevation-"]:not(.v-menu__content):not(.v-dialog) { box-shadow: none !important; }
+
+/* floating layers keep a small shadow and a hairline */
+.v-application .v-menu__content,
+.v-application .v-dialog > .v-card,
+.v-application .v-dialog .panel {
+  background: var(--k-raised) !important;
+  border: 1px solid var(--k-line-strong) !important;
+  border-radius: var(--k-r-card) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+.v-application .v-menu__content .v-list,
+.v-application .v-menu__content .v-sheet { background: transparent !important; }
+.v-overlay__scrim { background: #000 !important; }
+
+/* ---------- buttons ---------- */
+.v-application .v-btn {
+  font-weight: 500 !important;
+  border-radius: var(--k-r) !important;
+  transition: background-color var(--k-fast) var(--k-ease), color var(--k-fast) var(--k-ease),
+              border-color var(--k-fast) var(--k-ease), transform var(--k-fast) var(--k-ease) !important;
+}
+.v-application .v-btn:not(.v-btn--round):not(.v-btn--icon) { font-size: 13px !important; }
+.v-application .v-btn:active:not([disabled]) { transform: scale(0.98); }
+.v-application .v-btn--outlined { border-color: var(--k-line-strong) !important; color: var(--k-text) !important; }
+.v-application .v-btn--outlined.primary--text .v-icon,
+.v-application .v-btn--outlined .v-icon { color: var(--k-text-2) !important; }
+.v-application .v-btn.primary:not(.v-btn--text):not(.v-btn--outlined) { color: var(--k-on-accent) !important; }
+.v-application .v-btn.primary:not(.v-btn--text):not(.v-btn--outlined) .v-icon { color: var(--k-on-accent) !important; }
+.v-application .v-btn::before { border-radius: inherit; }
+.v-application .v-btn-toggle { border-radius: var(--k-r) !important; }
+.v-application .v-btn-toggle > .v-btn.v-btn { border-color: var(--k-line) !important; }
+.v-application .v-btn-toggle > .v-btn.v-btn:first-child { border-radius: var(--k-r) 0 0 var(--k-r) !important; }
+.v-application .v-btn-toggle > .v-btn.v-btn:last-child { border-radius: 0 var(--k-r) var(--k-r) 0 !important; }
+/* emergency stop: red text, no shout */
+.v-application .topbar .v-btn.error--text,
+.v-application .topbar .v-btn .error--text { color: var(--k-neg) !important; }
+
+/* ---------- alerts ---------- */
+.v-application .v-alert {
+  border-radius: var(--k-r) !important;
+  background: var(--k-raised) !important;
+  border: 1px solid var(--k-line) !important;
+  color: var(--k-text) !important;
+}
+.v-application .v-alert--text::before { opacity: 0 !important; }
+.v-application .v-alert__border { width: 2px !important; opacity: 1 !important; }
+.v-application .v-alert .v-alert__content { color: var(--k-text) !important; }
+.v-application .v-alert.info--text .v-alert__icon,
+.v-application .v-alert.info--text .v-alert__border { color: var(--k-text-2) !important; border-color: var(--k-text-2) !important; }
+
+/* ---------- inputs ---------- */
+.v-application .v-text-field--outlined fieldset,
+.v-application .v-text-field--outlined:not(.v-input--is-focused) fieldset { border-color: var(--k-line-strong) !important; border-width: 1px !important; }
+.v-application .v-text-field--outlined.v-input--is-focused fieldset { border-color: var(--k-accent) !important; }
+.v-application .v-text-field--outlined,
+.v-application .v-text-field--outlined fieldset,
+.v-application .v-text-field--solo .v-input__slot { border-radius: var(--k-r) !important; }
+.v-application .v-input__slot { box-shadow: none !important; }
+.v-application .v-slider__track-background { background: var(--k-raised) !important; }
+.v-application .v-slider__thumb::before { display: none; }
+
+/* ---------- tables, lists, tabs ---------- */
+.v-application .v-data-table { background: transparent !important; }
+.v-application .v-data-table > .v-data-table__wrapper > table > thead > tr > th {
+  font-size: 12px !important; font-weight: 500 !important; color: var(--k-muted) !important;
+  border-bottom: 1px solid var(--k-line) !important;
+}
+.v-application .v-data-table > .v-data-table__wrapper > table > tbody > tr > td,
+.v-application .v-data-table > .v-data-table__wrapper > table > tbody > tr:not(:last-child) > td { border-bottom: 1px solid var(--k-line) !important; }
+.v-application .v-data-table tbody tr:hover:not(.v-data-table__expanded__content) { background: var(--k-raised) !important; }
+.v-application .v-tabs-bar { background: transparent !important; }
+.v-application .v-tab { font-weight: 500 !important; font-size: 14px !important; }
+.v-application .v-tabs-slider { height: 2px; }
+
+/* chips and badges: counts are quiet text, not glowing pills */
+.v-application .v-chip { border-radius: var(--k-r-sm) !important; font-weight: 500; }
+.v-application .v-badge__badge { box-shadow: none !important; font-weight: 500; }
+
+/* progress uses the accent; the track is neutral */
+.v-application .v-progress-linear__background { background: var(--k-raised) !important; opacity: 1 !important; }
+
+/* ---------- focus and motion ---------- */
+.v-application :focus-visible {
+  outline: 2px solid var(--k-accent) !important;
+  outline-offset: 2px;
+  border-radius: var(--k-r-sm);
+}
+.v-application .v-btn:focus::before { opacity: 0.08 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .v-application *, .v-application *::before, .v-application *::after { transition: none !important; animation: none !important; }
+}
+
+/* ---------- hub link added by mainsail-bridge.js ---------- */
+.kw-hub-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 32px; padding: 0 12px; margin: 0 8px;
+  border-radius: var(--k-r); border: 1px solid var(--k-line-strong);
+  color: var(--k-text) !important; background: var(--k-card);
+  font: 500 13px/1 var(--k-font); text-decoration: none;
+  transition: background-color var(--k-fast) var(--k-ease);
+}
+.kw-hub-link:hover { background: var(--k-raised); }
+.kw-hub-link svg { width: 16px; height: 16px; stroke: var(--k-text-2); }
+@media (max-width: 600px) { .kw-hub-link span { display: none; } .kw-hub-link { padding: 0 8px; } }
+
+/* ---------- one accent: secondary buttons and header icons are neutral ---------- */
+.v-application .v-btn.primary--text:not(.v-btn--active),
+.v-application .panel-toolbar .v-btn .primary--text,
+.v-application .panel-toolbar .v-icon.primary--text { color: var(--k-text) !important; caret-color: var(--k-text) !important; }
+.v-application .v-btn.primary--text:not(.v-btn--active) .v-icon { color: var(--k-text-2) !important; }
+.v-application .v-btn.v-btn--has-bg:not(.primary):not(.error):not(.success):not(.warning) {
+  background-color: var(--k-raised) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px var(--k-line) !important;
+}
+.v-application .v-btn.v-btn--has-bg:not(.primary):not(.error):not(.success):not(.warning):hover { background-color: var(--k-hover) !important; }

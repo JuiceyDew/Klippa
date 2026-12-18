@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f0f10">
+<title>Klipper setup</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/img/icons/favicon-32x32.png">
+<link rel="stylesheet" href="/hub/static/tokens.css">
+<link rel="stylesheet" href="/hub/static/hub.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Icons from Lucide (lucide.dev, ISC license) -->
+  <symbol id="i-overview" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5"/><path d="m21 3-3 1 2 2Z"/><path d="M9.26 7.68 5 12l2 5"/><path d="m10 14 5 2 3.5-3.5"/><path d="m18 12 1-1 1 1-1 1Z"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Klipper</span>
+    </div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#overview" class="nav-item is-active"><svg><use href="#i-overview"/></svg>Overview</a>
+      <a href="#connection" class="nav-item"><svg><use href="#i-usb"/></svg>Printer connection</a>
+      <a href="#services" class="nav-item"><svg><use href="#i-server"/></svg>Services</a>
+      <a href="#logs" class="nav-item"><svg><use href="#i-terminal"/></svg>Logs</a>
+      <a href="#backup" class="nav-item"><svg><use href="#i-archive"/></svg>Backup</a>
+    </nav>
+    <div class="side-foot">
+      <a class="nav-item" href="/"><svg><use href="#i-external"/></svg>Mainsail <kbd>M</kbd></a>
+      <div class="meta" id="versions">klipper-webui</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="page-head" id="overview">
+      <div>
+        <h1>Printer setup</h1>
+        <p class="sub">Klipper, Moonraker and Mainsail on <span id="host">this computer</span></p>
+      </div>
+      <a class="btn btn-primary" href="/">Open Mainsail <kbd class="on-accent">M</kbd></a>
+    </header>
+
+    <!-- The one rich moment: live state -->
+    <section class="card state" aria-live="polite">
+      <div class="state-head">
+        <div>
+          <div class="state-label">Printer</div>
+          <div class="state-word"><span class="dot" id="state-dot"></span><span id="state-word">Connecting</span></div>
+          <div class="state-file" id="state-file"></div>
+        </div>
+        <div class="temps">
+          <div class="temp">
+            <div class="temp-label">Nozzle</div>
+            <div class="temp-value"><span id="t-ext">--</span><span class="unit">°C</span></div>
+            <div class="temp-target" id="t-ext-target">target off</div>
+          </div>
+          <div class="temp">
+            <div class="temp-label">Bed</div>
+            <div class="temp-value"><span id="t-bed">--</span><span class="unit">°C</span></div>
+            <div class="temp-target" id="t-bed-target">target off</div>
+          </div>
+        </div>
+      </div>
+      <div class="progress" id="progress" hidden>
+        <div class="progress-row"><span id="progress-pct">0%</span><span id="progress-time"></span></div>
+        <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+      </div>
+      <pre class="state-msg" id="state-msg" hidden></pre>
+      <div class="actions">
+        <button class="btn" data-action="restart"><svg><use href="#i-rotate"/></svg>Restart Klipper</button>
+        <button class="btn" data-action="firmware_restart"><svg><use href="#i-rotate"/></svg>Firmware restart</button>
+        <span class="hint" id="sleep-hint"></span>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card" id="connection">
+        <div class="card-head">
+          <h2>Printer connection</h2>
+          <button class="btn btn-ghost btn-sm" id="serial-refresh" title="Scan again"><svg><use href="#i-refresh"/></svg>Scan</button>
+        </div>
+        <p class="card-sub">The USB serial port Klipper uses, from <code>[mcu] serial</code> in printer.cfg</p>
+        <div class="notice" id="perm" hidden>
+          <svg><use href="#i-alert"/></svg>
+          <div>
+            <div>No permission to open the printer's USB port</div>
+            <div class="notice-sub">Run this once, then log out and back in</div>
+            <div class="cmd"><code id="perm-cmd"></code><button class="btn btn-ghost btn-sm" id="perm-copy" title="Copy"><svg><use href="#i-copy"/></svg>Copy</button></div>
+          </div>
+        </div>
+        <ul class="ports" id="ports" role="radiogroup" aria-label="Serial ports"></ul>
+        <div class="card-foot">
+          <span class="hint" id="serial-hint"></span>
+          <button class="btn btn-primary" id="serial-apply" disabled>Use this port</button>
+        </div>
+      </section>
+
+      <section class="card" id="services">
+        <div class="card-head"><h2>Services</h2></div>
+        <p class="card-sub" id="svc-sub">Background processes behind the printer</p>
+        <ul class="rows" id="svc-rows"></ul>
+      </section>
+    </div>
+
+    <section class="card" id="logs">
+      <div class="card-head">
+        <h2>Logs</h2>
+        <div class="seg" role="tablist">
+          <button role="tab" class="seg-btn is-on" data-log="klippy" aria-selected="true">klippy.log</button>
+          <button role="tab" class="seg-btn" data-log="moonraker" aria-selected="false">moonraker.log</button>
+        </div>
+        <div class="head-actions">
+          <label class="check"><input type="checkbox" id="log-follow" checked> Follow</label>
+          <button class="btn btn-ghost btn-sm" id="log-refresh"><svg><use href="#i-refresh"/></svg>Refresh</button>
+          <a class="btn btn-ghost btn-sm" id="log-download" href="/server/files/logs/klippy.log" download><svg><use href="#i-download"/></svg>Full log</a>
+        </div>
+      </div>
+      <pre class="log" id="log" tabindex="0">Loading</pre>
+    </section>
+
+    <section class="card backup" id="backup">
+      <div>
+        <h2>Config backup</h2>
+        <p class="card-sub">printer.cfg, moonraker.conf, mainsail.cfg and everything else in <code id="cfg-dir">printer_data/config</code>, as one .tar.gz</p>
+      </div>
+      <a class="btn" href="/hub/api/backup"><svg><use href="#i-download"/></svg>Download backup</a>
+    </section>
+
+    <footer class="foot">
+      Interface rules after <a href="https://github.com/heydamir/unslop">unslop</a> by Damir Sokolovsky, CC BY 4.0
+    </footer>
+  </main>
+</div>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <h3 id="confirm-title">Confirm</h3>
+    <p id="confirm-text"></p>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn btn-danger" value="ok" id="confirm-ok">Continue</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/hub/static/hub.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+/* klipper-webui design tokens.
+ * Direction (after unslop by Damir Sokolovsky, @heydamir, github.com/heydamir/unslop, CC BY 4.0):
+ *   Product    web control for one Klipper 3D printer
+ *   Character  precise, workshop, calm
+ *   World      graphite bench, warm hot-end light
+ *   Moments    the live state card (temps, progress); nothing else is loud
+ *   Signature  the amber hot-end accent used only on primary action, selection and live heat
+ */
+@font-face {
+  font-family: "Inter";
+  src: url("/hub/static/fonts/inter-var-latin.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/hub/static/fonts/jetbrains-mono-var-latin.woff2") format("woff2");
+  font-weight: 100 800; font-style: normal; font-display: swap;
+}
+:root {
+  /* graphite ramp */
+  --k-deep: #0f0f10;
+  --k-page: #141415;
+  --k-card: #19191b;
+  --k-raised: #232325;
+  --k-hover: #2a2a2d;
+  /* text roles */
+  --k-text: #ededed;
+  --k-text-2: #a1a1a6;
+  --k-muted: #85858b;
+  /* hairlines: primary text at 6-10% */
+  --k-line: rgba(237, 237, 237, 0.08);
+  --k-line-strong: rgba(237, 237, 237, 0.14);
+  /* one accent: hot-end amber; dark text on it is 8.3:1 */
+  --k-accent: #e8913f;
+  --k-accent-hover: #f09d4e;
+  --k-on-accent: #141415;
+  --k-accent-soft: rgba(232, 145, 63, 0.12);
+  /* semantic, muted */
+  --k-pos: #4cc38a;
+  --k-neg: #e5484d;
+  --k-warn: #d6a74a;
+  /* type */
+  --k-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --k-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* shape and motion */
+  --k-r-sm: 6px;
+  --k-r: 8px;
+  --k-r-card: 12px;
+  --k-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --k-fast: 140ms;
+}
