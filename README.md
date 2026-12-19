@@ -8,7 +8,8 @@ This replaces the `Klipper-x86_64.AppImage` (the "klipper-desktop" Electron app,
 |---|---|---|
 | Klipper | `282db76` + one patch | `282db76` unmodified (script) / nixpkgs (Nix) |
 | Moonraker | `v0.11.0-4-gb559b9a` | same (script) / nixpkgs (Nix) |
-| Mainsail | v2.19.0, stock look | v2.19.0, restyled after [unslop](https://github.com/heydamir/unslop) |
+| Mainsail | v2.19.0, stock look | v2.19.0, restyled: black, sharp, monochrome (look after [haj](https://www.haj.trading/)) |
+| Camera | none | plug in a USB camera and the live view appears (hub, Mainsail, timelapse) |
 | Window | Electron | any browser, phone too with `--lan` |
 | Runs when | the window is open | always (systemd), or in the foreground with `nix run` |
 | Setup help | two dialogs | `/hub`: status, USB port picker, permissions, logs, backup |
@@ -32,7 +33,7 @@ The installer:
 - creates `~/printer_data`
 - starts three systemd **user** services: `klipper`, `moonraker` and `klipper-webui`
 
-These keep running after you log out. It also offers to add you to the `dialout` group (`uucp` on Arch) so Klipper can open the USB port.
+These keep running after you log out. It also offers to add you to the `dialout` group (`uucp` on Arch) so Klipper can open the USB port, and to the `video` group for a USB camera. It installs `ffmpeg` for the camera view (`ffmpeg-free` on Fedora); if that fails, everything else still works.
 
 | Command | What it does |
 |---|---|
@@ -84,19 +85,19 @@ Options:
 
 ## What changed in the UI
 
-**Mainsail** keeps all its features. The hub injects one stylesheet into Mainsail's `index.html` and leaves Mainsail's files untouched. Following unslop's rules:
-- graphite surfaces with hairline borders instead of shadows
-- a single amber accent, used for primary actions, selection and live heat
-- Inter and JetBrains Mono
+**Mainsail** keeps all its features. The hub injects one stylesheet into Mainsail's `index.html` and leaves Mainsail's files untouched. The look follows [haj](https://www.haj.trading/) (without its ASCII sharks), with unslop's process rules:
+- pure black surfaces, sharp corners, 1px white hairlines instead of shadows
+- monochrome: the primary action is solid white with black text, outline buttons fill on hover
+- colour only where it means something: peach for heat, mint for ok, rose for faults
+- Manrope (ExtraLight headings, Light body) and Geist Mono for numbers and logs
 - sentence case instead of uppercase tracked labels
-- weights 400/500
-- the sidebar's polygon texture removed
-- calm alerts
+- the sidebar's polygon texture removed, the logo in white
 - visible focus rings
 
 A **Setup** button in the top bar leads to the hub.
 
 **The hub** (`/hub`) holds the things that used to need a terminal:
+- **USB camera live view.** Plug in a camera and it shows up within a few seconds, in the hub and in Mainsail's webcam panel (it is registered with Moonraker, so timelapse plugins see it too). Pick the device, resolution and frame rate; rotate and mirror. ffmpeg only runs while someone is watching, and passes the camera's own MJPEG through when it can, so it costs almost no CPU. The stream is also at `/webcam/stream`, `/webcam/snapshot` and `/webcam/?action=stream` for other apps. Settings are kept in `printer_data/config/klippa-camera.json`.
 - Live state in plain words ("Printer not connected", "Printing"), with nozzle and bed temperature, progress and Klipper's own error text
 - A USB port picker. It lists `/dev/serial/by-id`, flags a configured port that isn't plugged in, and writes only the `[mcu] serial` line of `printer.cfg`. It keeps a timestamped backup and restarts Klipper.
 - A permission check that shows the exact `usermod` command for the device's group
@@ -116,7 +117,8 @@ A **Setup** button in the top bar leads to the hub.
 
 ```
 hub/klipper_webui_hub.py   web server: Mainsail, Moonraker proxy (HTTP + WebSocket), /hub API
-hub/static/                hub page, unslop tokens, Mainsail restyle, fonts
+hub/camera.py              USB camera discovery and the shared ffmpeg MJPEG stream
+hub/static/                hub page, design tokens, Mainsail restyle, fonts
 configs/                   printer.cfg (yours), moonraker.conf, mainsail.cfg
 install.sh                 installer for non-Nix distros
 flake.nix, nix/            packages, launcher, NixOS module, VM test

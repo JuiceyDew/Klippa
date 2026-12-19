@@ -3,8 +3,8 @@
 
 Serves Mainsail, proxies the Moonraker API (HTTP and WebSocket) on one port,
 and adds a small setup page at /hub: service status, serial port picker,
-permission check, logs and config backup. While a print runs it holds a
-systemd sleep inhibitor.
+permission check, USB camera live view, logs and config backup. While a print
+runs it holds a systemd sleep inhibitor.
 
 Port of the original klipper-desktop Electron main.js, without Electron.
 """
@@ -32,9 +32,15 @@ import tornado.httpclient
 import tornado.ioloop
 import tornado.web
 import tornado.websocket
+import tornado.iostream
 from tornado.httputil import HTTPHeaders
 
-__version__ = "1.0.0"
+try:
+    from . import camera as cam  # type: ignore[no-redef]
+except ImportError:  # run as a script: camera.py sits next to this file
+    import camera as cam  # type: ignore[no-redef]
+
+__version__ = "1.1.0"
 log = logging.getLogger("klipper-webui")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,7 +59,7 @@ PRIVATE_NETS = LOOPBACK_NETS + [ipaddress.ip_network(n) for n in (
 )]
 LOCAL_HOSTNAMES = {"localhost", "127.0.0.1", "[::1]", "::1"}
 BUSY_STATES = {"printing", "paused"}
-INJECT_HEAD = '<link rel="stylesheet" href="/hub/static/mainsail-unslop.css">'
+INJECT_HEAD = '<link rel="stylesheet" href="/hub/static/mainsail-theme.css">'
 INJECT_BODY = '<script src="/hub/static/mainsail-bridge.js" defer></script>'
 SAVE_CONFIG_MARK = "#*# <---------------------- SAVE_CONFIG ---------------------->"
 
@@ -66,7 +72,7 @@ def is_api_path(path: str) -> bool:
 
 
 def inject_index(html: str) -> str:
-    """Add the unslop stylesheet and the hub bridge script to Mainsail's index.html."""
+    """Add the theme stylesheet and the hub bridge script to Mainsail's index.html."""
     if INJECT_HEAD in html:
         return html
     html = html.replace("</head>", INJECT_HEAD + "\n</head>", 1)
@@ -205,11 +211,23 @@ class Hub:
         self.inhibitor: Optional[asyncio.subprocess.Process] = None
         self.last_print_state = "unknown"
         self._index_cache: Optional[tuple] = None
+        # camera
+        self.camera = cam.CameraStream()
+        self.camera_source_override: Optional[str] = getattr(args, "camera_source", None)
+        self.cameras: List[Dict[str, Any]] = []
+        self.cam_settings = cam.load_settings(self.camera_cfg)
+        self.cam_active: Optional[str] = None
+        self._cam_registered: Optional[Dict[str, Any]] = None
+        self._cam_wake = asyncio.Event()
 
     # ----- paths
     @property
     def printer_cfg(self) -> str:
         return os.path.join(self.data, "config", "printer.cfg")
+
+    @property
+    def camera_cfg(self) -> str:
+        return os.path.join(self.data, "config", "klippa-camera.json")
 
     # ----- moonraker access
     async def mr_get(self, path: str, timeout: float = 3.0) -> Optional[Dict[str, Any]]:
@@ -237,6 +255,22 @@ class Hub:
             return json.loads(r.body or b"{}")
         except Exception:
             return {"code": r.code}
+
+    async def mr_json(self, method: str, path: str, body: Optional[Dict[str, Any]] = None,
+                      timeout: float = 5.0) -> Optional[Dict[str, Any]]:
+        try:
+            r = await self.http.fetch(
+                self.moonraker + path, method=method, request_timeout=timeout, raise_error=False,
+                body=json.dumps(body) if body is not None else None,
+                headers={"Content-Type": "application/json"} if body is not None else None)
+        except Exception:
+            return None
+        try:
+            out = json.loads(r.body or b"{}")
+        except Exception:
+            out = {}
+        out["_code"] = r.code
+        return out
 
     async def print_state(self) -> str:
         r = await self.mr_get("/printer/objects/query?print_stats=state", 2.0)
@@ -306,6 +340,83 @@ class Hub:
                 self.inhibitor = None
                 log.info("print finished: released sleep inhibitor")
             await asyncio.sleep(10)
+
+    # ----- camera
+    def camera_webcam_item(self) -> Dict[str, Any]:
+        s = self.cam_settings
+        w, h = (int(x) for x in s["resolution"].split("x"))
+        return {
+            "name": "usb", "location": "printer", "service": "mjpegstreamer-adaptive",
+            "enabled": True, "icon": "mdiWebcam",
+            "stream_url": "/webcam/stream", "snapshot_url": "/webcam/snapshot",
+            "target_fps": s["fps"], "target_fps_idle": 2,
+            "aspect_ratio": "16:9" if abs(w / h - 16 / 9) < 0.05 else "4:3",
+            "rotation": s["rotate"], "flip_horizontal": s["flip"], "flip_vertical": False,
+        }
+
+    def camera_refresh(self) -> None:
+        """Rescan devices and point the stream at the chosen one."""
+        if self.camera_source_override:
+            self.cameras = [{"path": self.camera_source_override, "node": "test",
+                             "name": "Test source", "group": "video", "access": True}]
+        else:
+            self.cameras = cam.list_cameras()
+        active = cam.pick_device(self.cam_settings, self.cameras)
+        if active != self.cam_active:
+            log.info("camera: %s", active or "none")
+        self.cam_active = active
+        self.camera.configure(active, self.cam_settings["resolution"], self.cam_settings["fps"])
+
+    async def camera_sync_moonraker(self) -> None:
+        """Register the stream as Moonraker webcam "usb" so Mainsail and timelapse see it."""
+        want = self.camera_webcam_item() if self.cam_active else None
+        if want == self._cam_registered:
+            return
+        if want:
+            r = await self.mr_json("POST", "/server/webcams/item", want)
+            if r and r.get("_code") == 200:
+                self._cam_registered = want
+                log.info("camera: registered with Moonraker as webcam 'usb'")
+        else:
+            r = await self.mr_json("DELETE", "/server/webcams/item?name=usb")
+            if r and r.get("_code") in (200, 404):
+                self._cam_registered = None
+
+    async def camera_loop(self) -> None:
+        n = 0
+        while True:
+            try:
+                self.camera_refresh()
+                if n % 10 == 0:
+                    # Moonraker restarted or its database was reset: check the entry still exists
+                    r = await self.mr_json("GET", "/server/webcams/item?name=usb")
+                    if r is not None and r.get("_code") == 404:
+                        self._cam_registered = None
+                await self.camera_sync_moonraker()
+            except Exception:
+                log.exception("camera loop")
+            n += 1
+            self._cam_wake.clear()
+            try:
+                await asyncio.wait_for(self._cam_wake.wait(), 3)
+            except asyncio.TimeoutError:
+                pass
+
+    def camera_info(self) -> Dict[str, Any]:
+        user = pwd.getpwuid(os.getuid()).pw_name
+        blocked = [c for c in self.cameras if not c["access"]]
+        group = blocked[0]["group"] if blocked else "video"
+        return {
+            "ffmpeg": bool(self.camera.ffmpeg),
+            "cameras": self.cameras,
+            "settings": self.cam_settings,
+            "active": self.cam_active,
+            "registered": self._cam_registered is not None,
+            "access_ok": not blocked,
+            "fix": None if not blocked else
+                   "sudo usermod -aG %s %s   # then log out and back in" % (group, user),
+            **self.camera.status(),
+        }
 
     # ----- serial
     def serial_info(self) -> Dict[str, Any]:
@@ -570,6 +681,96 @@ class BackupApi(Base):
         self.finish(buf.getvalue())
 
 
+class CameraApi(Base):
+    def get(self):
+        self.json(self.hub.camera_info())
+
+    def post(self):
+        self.check_same_origin()
+        body = self.body_json()
+        merged = dict(self.hub.cam_settings)
+        merged.update({k: v for k, v in body.items() if k in cam.DEFAULTS})
+        try:
+            self.hub.cam_settings = cam.save_settings(self.hub.camera_cfg, merged)
+        except OSError as e:
+            return self.json({"ok": False, "error": "could not save: %s" % e}, 500)
+        self.hub.camera_refresh()
+        self.hub._cam_wake.set()
+        self.json({"ok": True, **self.hub.camera_info()})
+
+
+BOUNDARY = "klippaframe"
+
+
+class WebcamStream(Base):
+    """MJPEG stream (multipart/x-mixed-replace), shared by all viewers."""
+
+    async def get(self):
+        camera = self.hub.camera
+        if not self.hub.cam_active or not camera.ffmpeg:
+            raise tornado.web.HTTPError(503, "no camera")
+        self.set_header("Content-Type", "multipart/x-mixed-replace; boundary=" + BOUNDARY)
+        self.set_header("Cache-Control", "no-store, no-cache, must-revalidate")
+        self.set_header("Pragma", "no-cache")
+        self.set_header("X-Accel-Buffering", "no")
+        camera.attach()
+        self._closed = False
+        misses = 0
+        try:
+            frame = camera.frame
+            while not self._closed:
+                if frame is None:
+                    frame = await camera.next_frame(5.0)
+                    if frame is None:
+                        misses += 1
+                        if misses >= 3 or not self.hub.cam_active:
+                            break
+                        continue
+                misses = 0
+                self.write(b"--" + BOUNDARY.encode() + b"\r\nContent-Type: image/jpeg\r\n"
+                           b"Content-Length: " + str(len(frame)).encode() + b"\r\n\r\n")
+                self.write(frame)
+                self.write(b"\r\n")
+                await self.flush()
+                frame = None
+        except tornado.iostream.StreamClosedError:
+            pass
+        finally:
+            camera.detach()
+        if not self._closed:
+            try:
+                self.finish()
+            except Exception:
+                pass
+
+    def on_connection_close(self):
+        self._closed = True
+
+
+class WebcamSnapshot(Base):
+    async def get(self):
+        if not self.hub.cam_active or not self.hub.camera.ffmpeg:
+            raise tornado.web.HTTPError(503, "no camera")
+        frame = await self.hub.camera.snapshot()
+        if frame is None:
+            raise tornado.web.HTTPError(503, self.hub.camera.error or "camera gave no picture")
+        self.set_header("Content-Type", "image/jpeg")
+        self.set_header("Cache-Control", "no-store")
+        self.finish(frame)
+
+
+class WebcamCompat(Base):
+    """mjpg-streamer / crowsnest style URL: /webcam/?action=stream|snapshot."""
+
+    async def get(self):
+        action = self.get_query_argument("action", "stream")
+        cls = WebcamSnapshot if action == "snapshot" else WebcamStream
+        await cls.get(self)  # type: ignore[arg-type]
+
+    def on_connection_close(self):
+        self._closed = True
+
+
 @tornado.web.stream_request_body
 class ProxyHandler(Base):
     """Streams any HTTP request under the API prefixes to Moonraker."""
@@ -752,6 +953,10 @@ def make_app(hub: Hub) -> tornado.web.Application:
         (r"/hub/api/action", ActionApi, a),
         (r"/hub/api/logs", LogsApi, a),
         (r"/hub/api/backup", BackupApi, a),
+        (r"/hub/api/camera", CameraApi, a),
+        (r"/webcam/stream", WebcamStream, a),
+        (r"/webcam/snapshot", WebcamSnapshot, a),
+        (r"/webcam/?", WebcamCompat, a),
         (r"/websocket", WebSocketProxy, a),
         (r"/(?:printer|api|access|machine|server)(?:/.*)?", ProxyHandler, a),
         (r"/(.*)", MainsailHandler, a),
@@ -773,6 +978,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                    help="user: systemctl --user; system: restart through Moonraker's machine API")
     p.add_argument("--max-upload", type=int, default=2 * 1024 ** 3, help="bytes")
     p.add_argument("--no-inhibit", action="store_true", help="do not block sleep while printing")
+    p.add_argument("--no-camera", action="store_true", help="do not look for USB cameras")
+    p.add_argument("--camera-source", default=None, help=argparse.SUPPRESS)  # tests: lavfi:testsrc
     p.add_argument("--version", action="version", version=__version__)
     return p.parse_args(argv)
 
@@ -790,9 +997,12 @@ def main(argv=None) -> None:
     loop = asyncio.get_event_loop()
     if not args.no_inhibit:
         loop.create_task(hub.inhibit_loop())
+    if not args.no_camera:
+        loop.create_task(hub.camera_loop())
     try:
         loop.run_forever()
     finally:
+        loop.run_until_complete(hub.camera.stop())
         if hub.inhibitor and hub.inhibitor.returncode is None:
             hub.inhibitor.terminate()
 

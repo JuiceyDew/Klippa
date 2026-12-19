@@ -1,8 +1,8 @@
-# Packages: mainsail (pinned release), hub (web server + unslop theme), launcher (`nix run`).
+# Packages: mainsail (pinned release), hub (web server, theme, USB camera view), launcher (`nix run`).
 { pkgs, ... }:
 let
   inherit (pkgs) lib;
-  version = "1.0.0";
+  version = "1.1.0";
 
   mainsail = pkgs.stdenvNoCC.mkDerivation rec {
     pname = "mainsail";
@@ -41,15 +41,15 @@ let
       runHook preInstall
       share=$out/share/klipper-webui
       mkdir -p $share $out/bin
-      cp -r hub/klipper_webui_hub.py hub/static configs $share/
+      cp -r hub/klipper_webui_hub.py hub/camera.py hub/static configs $share/
       makeWrapper ${python}/bin/python $out/bin/klipper-webui-hub \
         --add-flags "$share/klipper_webui_hub.py --mainsail-dir ${mainsail}/share/mainsail" \
-        --suffix PATH : ${lib.makeBinPath [ pkgs.systemd ]}
+        --suffix PATH : ${lib.makeBinPath [ pkgs.systemd pkgs.ffmpeg-headless ]}
       runHook postInstall
     '';
     passthru = { inherit mainsail; };
     meta = {
-      description = "Mainsail + Moonraker proxy with a setup hub and the unslop restyle";
+      description = "Mainsail + Moonraker proxy with a setup hub, USB camera view and restyle";
       license = lib.licenses.gpl3Only;
       mainProgram = "klipper-webui-hub";
       platforms = lib.platforms.linux;

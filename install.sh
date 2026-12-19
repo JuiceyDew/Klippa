@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # klipper-webui installer for regular Linux distros (Debian/Ubuntu, Fedora, Arch, openSUSE).
 #
-# Installs Klipper + Moonraker + Mainsail (with the unslop restyle) + the setup hub
+# Installs Klipper + Moonraker + Mainsail (restyled) + the setup hub with USB camera view
 # for the current user, as systemd *user* services. Nothing runs as root;
 # sudo is only used to install distro packages and to add you to the serial group.
 #
@@ -148,6 +148,29 @@ install_deps() {
     pacman) $SUDO pacman -S --needed --noconfirm "${pkgs[@]}" ;;
     zypper) $SUDO zypper --non-interactive install --no-recommends "${pkgs[@]}" ;;
   esac
+  install_ffmpeg "$pm"
+}
+
+# ffmpeg drives the USB camera live view. Optional: the rest works without it,
+# so a missing package only warns. Fedora ships it as ffmpeg-free (MJPEG included).
+install_ffmpeg() {
+  local pm=$1 cand
+  command -v ffmpeg >/dev/null && return
+  case "$pm" in
+    apt-get) cand=(ffmpeg) ;;
+    dnf) cand=(ffmpeg-free ffmpeg) ;;
+    pacman) cand=(ffmpeg) ;;
+    zypper) cand=(ffmpeg ffmpeg-7 ffmpeg-4) ;;
+  esac
+  for p in "${cand[@]}"; do
+    case "$pm" in
+      apt-get) $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$p" ;;
+      dnf) $SUDO dnf install -y -q "$p" ;;
+      pacman) $SUDO pacman -S --needed --noconfirm "$p" ;;
+      zypper) $SUDO zypper --non-interactive install --no-recommends "$p" ;;
+    esac >/dev/null 2>&1 && command -v ffmpeg >/dev/null && { info "ffmpeg installed ($p) for the camera view"; return; }
+  done
+  warn "could not install ffmpeg; the USB camera view stays off until you install it"
 }
 
 # ---------- helpers ----------
@@ -251,7 +274,7 @@ info "checksum verified, files in $PREFIX/mainsail"
 step "Setup hub"
 rm -rf "$PREFIX/hub"
 mkdir -p "$PREFIX/hub"
-cp -R "$SRC_DIR/hub/klipper_webui_hub.py" "$SRC_DIR/hub/static" "$PREFIX/hub/"
+cp -R "$SRC_DIR/hub/klipper_webui_hub.py" "$SRC_DIR/hub/camera.py" "$SRC_DIR/hub/static" "$PREFIX/hub/"
 cp -R "$SRC_DIR/configs" "$PREFIX/"
 info "installed to $PREFIX/hub"
 
@@ -362,19 +385,24 @@ EOF
   fi
 fi
 
-# ---------- serial permission (ported from the original app's check) ----------
-if [[ $ATTACH == 0 ]]; then
-  grp="$(serial_group)"
-  if [[ " $(id -nG "$USER") " != *" $grp "* ]]; then
-    step "Serial port permission"
-    info "Klipper needs the '$grp' group to open the printer's USB port."
-    if can_sudo && ask "Add $USER to $grp now (uses sudo)?"; then
-      $SUDO usermod -aG "$grp" "$USER" && info "added. Log out and back in (or reboot) once for it to apply."
-    else
-      info "run later: sudo usermod -aG $grp $USER   then log out and back in"
-    fi
+# ---------- device permissions (serial ported from the original app's check) ----------
+grant_group() { # grant_group GROUP WHY
+  local grp=$1 why=$2
+  getent group "$grp" >/dev/null || return 0
+  [[ " $(id -nG "$USER") " == *" $grp "* ]] && return 0
+  step "Permission: $grp"
+  info "$why"
+  if can_sudo && ask "Add $USER to $grp now (uses sudo)?"; then
+    $SUDO usermod -aG "$grp" "$USER" && info "added. Log out and back in (or reboot) once for it to apply."
+  else
+    info "run later: sudo usermod -aG $grp $USER   then log out and back in"
   fi
+}
+if [[ $ATTACH == 0 ]]; then
+  grant_group "$(serial_group)" "Klipper needs this group to open the printer's USB port."
 fi
+grant_group video "The camera view needs this group to open a USB camera while you are logged out."
+command -v ffmpeg >/dev/null || warn "ffmpeg not found: install it to see a USB camera in the web UI"
 
 # ---------- launcher ----------
 host="localhost"; [[ $LISTEN != 127.0.0.1 ]] && host="$(hostname -f 2>/dev/null || hostname)"

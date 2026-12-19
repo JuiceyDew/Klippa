@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var state = { serial: null, selected: null, log: "klippy", status: null };
+  var state = { serial: null, selected: null, log: "klippy", status: null, cam: null };
 
   // ---------- helpers ----------
   function api(path, opts) {
@@ -33,6 +33,16 @@
     s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
     return (h ? h + " h " : "") + m + " min elapsed";
   }
+  // segmented control: move the thumb under the selected button
+  function segSet(seg, btn) {
+    var btns = Array.prototype.slice.call(seg.querySelectorAll(".seg-btn"));
+    seg.style.setProperty("--n", btns.length);
+    seg.style.setProperty("--i", Math.max(0, btns.indexOf(btn)));
+    btns.forEach(function (b) {
+      b.classList.toggle("is-on", b === btn);
+      b.setAttribute(b.getAttribute("role") === "tab" ? "aria-selected" : "aria-checked", b === btn);
+    });
+  }
   function capital(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
   // ---------- status ----------
@@ -52,6 +62,8 @@
     else { var w = WORDS[s.klippy_state] || [capital(s.klippy_state || "unknown"), ""]; word = w[0]; cls = w[1]; }
     $("state-word").textContent = word;
     $("state-dot").className = "dot " + (cls || "");
+    $("head-word").textContent = word;
+    $("head-dot").className = "dot " + (cls || "");
     $("state-file").textContent = p.filename && (p.state === "printing" || p.state === "paused") ? p.filename : "";
     var m = $("state-msg");
     var showMsg = msg && s.klippy_state !== "ready";
@@ -218,9 +230,7 @@
   document.querySelectorAll("[data-log]").forEach(function (b) {
     b.addEventListener("click", function () {
       state.log = b.dataset.log;
-      document.querySelectorAll("[data-log]").forEach(function (x) {
-        x.classList.toggle("is-on", x === b); x.setAttribute("aria-selected", x === b);
-      });
+      segSet($("log-seg"), b);
       $("log-download").href = "/server/files/logs/" + state.log + ".log";
       $("log").dataset.first = "1";
       loadLog();
@@ -228,6 +238,113 @@
   });
   $("log-refresh").addEventListener("click", loadLog);
   setInterval(function () { if ($("log-follow").checked && !document.hidden) loadLog(); }, 3000);
+
+  // ---------- camera ----------
+  var camVisible = { frame: false, thumb: false };
+  function camTransform(s) {
+    var tf = [];
+    if (s.rotate) tf.push("rotate(" + s.rotate + "deg)");
+    if (s.flip) tf.push("scaleX(-1)");
+    return tf.join(" ") || "rotate(0deg)";
+  }
+  function fitRotated(img, box, rot) {
+    // a 90/270 rotated picture swaps its box so it still fits the frame
+    if (rot % 180) { img.style.width = box.clientHeight + "px"; img.style.height = box.clientWidth + "px"; }
+    else { img.style.width = ""; img.style.height = ""; }
+  }
+  function setStream(img, on) {
+    // only hold a stream while the picture is on screen; ffmpeg stops when nobody watches
+    if (on && !img.getAttribute("src")) img.src = "/webcam/stream?t=" + Date.now();
+    if (!on && img.getAttribute("src")) { img.removeAttribute("src"); }
+  }
+  function updateStreams() {
+    var c = state.cam, live = !!(c && c.active && c.ffmpeg && c.access_ok) && !document.hidden;
+    setStream($("cam-img"), live && camVisible.frame);
+    setStream($("cam-thumb-img"), live && camVisible.thumb);
+  }
+  function renderCamera(c) {
+    state.cam = c;
+    var s = c.settings, on = s.enabled !== "off";
+    segSet($("cam-seg"), document.querySelector('[data-cam="' + (on ? "auto" : "off") + '"]'));
+
+    var sel = $("cam-device");
+    if (document.activeElement !== sel) {
+    sel.textContent = "";
+    if (!c.cameras.length) {
+      var o = document.createElement("option"); o.textContent = "No camera plugged in"; o.value = ""; sel.append(o);
+    }
+    c.cameras.forEach(function (d) {
+      var o = document.createElement("option");
+      o.value = d.path; o.textContent = d.name + "  (" + d.node + ")";
+      o.selected = d.path === c.active; sel.append(o);
+    });
+    }
+    sel.disabled = c.cameras.length < 2;
+    $("cam-res").value = s.resolution; $("cam-fps").value = String(s.fps);
+    $("cam-rot-label").textContent = s.rotate + "°";
+    $("cam-flip").setAttribute("aria-pressed", s.flip);
+    $("cam-flip").classList.toggle("btn-primary", !!s.flip);
+
+    var title = "", sub = "", cmd = "";
+    if (!c.ffmpeg) { title = "ffmpeg is not installed"; sub = "The live view needs ffmpeg. Install it with your package manager, then restart the web UI service."; }
+    else if (!c.access_ok) { title = "No permission to open the camera"; sub = "Run this once, then log out and back in"; cmd = c.fix; }
+    else if (c.error && c.active && !c.has_frame) { title = "The camera gave no picture"; sub = c.error; }
+    $("cam-notice").hidden = !title;
+    $("cam-notice-title").textContent = title; $("cam-notice-sub").textContent = sub;
+    $("cam-cmd-row").hidden = !cmd; $("cam-cmd").textContent = cmd || "";
+
+    var live = !!(c.active && c.ffmpeg && c.access_ok);
+    $("cam-img").hidden = !live; $("cam-live").hidden = !live;
+    $("cam-empty").hidden = live;
+    $("cam-thumb").hidden = !live;
+    $("cam-snap").hidden = !live;
+    $("cam-empty-title").textContent = !on ? "Camera off" : c.cameras.length ? "Camera unavailable" : "No camera";
+    $("cam-empty-text").textContent = !on ? "Turn it on to see the printer."
+      : c.cameras.length ? "See the note below." : "Plug in a USB camera; it shows up here.";
+    $("cam-live-text").textContent = c.transcoding ? "live · encoded" : "live";
+    $("cam-sub").textContent = c.registered
+      ? "Live view from " + (c.cameras.filter(function (d) { return d.path === c.active; })[0] || {}).name + ". Also in Mainsail and used for timelapses."
+      : "Live view from a USB camera, also shown in Mainsail and used for timelapses";
+
+    var tf = camTransform(s);
+    [["cam-img", "cam-frame"], ["cam-thumb-img", "cam-thumb"]].forEach(function (p) {
+      $(p[0]).style.setProperty("--cam-tf", tf); fitRotated($(p[0]), $(p[1]), s.rotate);
+    });
+    updateStreams();
+  }
+  function loadCamera() { return api("/hub/api/camera").then(renderCamera); }
+  function saveCamera(patch) {
+    return api("/hub/api/camera", { method: "POST", body: patch }).then(function (r) {
+      if (r.ok === false) return toast(r.error || "Could not save", true);
+      // new settings: reconnect the picture
+      setStream($("cam-img"), false); setStream($("cam-thumb-img"), false);
+      renderCamera(r);
+    });
+  }
+  document.querySelectorAll("[data-cam]").forEach(function (b) {
+    b.addEventListener("click", function () { saveCamera({ enabled: b.dataset.cam }); });
+  });
+  $("cam-device").addEventListener("change", function (e) { saveCamera({ device: e.target.value || null }); });
+  $("cam-res").addEventListener("change", function (e) { saveCamera({ resolution: e.target.value }); });
+  $("cam-fps").addEventListener("change", function (e) { saveCamera({ fps: +e.target.value }); });
+  $("cam-rotate").addEventListener("click", function () { saveCamera({ rotate: ((state.cam ? state.cam.settings.rotate : 0) + 90) % 360 }); });
+  $("cam-flip").addEventListener("click", function () { saveCamera({ flip: !(state.cam && state.cam.settings.flip) }); });
+  $("cam-copy").addEventListener("click", function () {
+    navigator.clipboard.writeText($("cam-cmd").textContent.replace(/\s+#.*$/, "")).then(function () { toast("Copied"); });
+  });
+  ["cam-img", "cam-thumb-img"].forEach(function (id) {
+    $(id).addEventListener("error", function () {
+      // stream dropped (camera unplugged, settings changed): retry on the next poll
+      $(id).removeAttribute("src");
+    });
+  });
+  var camIo = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { camVisible[e.target.id === "cam-frame" ? "frame" : "thumb"] = e.isIntersecting; });
+    updateStreams();
+  });
+  camIo.observe($("cam-frame")); camIo.observe($("cam-thumb"));
+  document.addEventListener("visibilitychange", updateStreams);
+  window.addEventListener("resize", function () { if (state.cam) renderCamera(state.cam); });
 
   // ---------- nav ----------
   var links = document.querySelectorAll(".nav .nav-item");
@@ -237,12 +354,14 @@
       links.forEach(function (a) { a.classList.toggle("is-active", a.getAttribute("href") === "#" + e.target.id); });
     });
   }, { rootMargin: "-20% 0px -70% 0px" });
-  ["overview", "connection", "services", "logs", "backup"].forEach(function (id) { io.observe($(id)); });
+  ["overview", "camera", "connection", "services", "logs", "backup"].forEach(function (id) { io.observe($(id)); });
   document.addEventListener("keydown", function (e) {
     if (e.key.toLowerCase() === "m" && !e.ctrlKey && !e.metaKey && !e.altKey && !/input|textarea/i.test(e.target.tagName)) location.href = "/";
   });
   $("host").textContent = location.hostname === "127.0.0.1" || location.hostname === "localhost" ? "this computer" : location.hostname;
 
-  pollStatus(); loadSerial(); loadLog();
+  segSet($("log-seg"), document.querySelector("[data-log].is-on"));
+  pollStatus(); loadSerial(); loadLog(); loadCamera();
   setInterval(function () { if (!document.hidden) loadSerial(); }, 5000);
+  setInterval(function () { if (!document.hidden) loadCamera(); }, 3000);
 })();

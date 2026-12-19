@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0f0f10">
+<meta name="theme-color" content="#000000">
 <title>Klipper setup</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icons/favicon-32x32.png">
 <link rel="stylesheet" href="/hub/static/tokens.css">
@@ -23,6 +23,10 @@
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="i-camera-off" viewBox="0 0 24 24"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.248-3.062A.5.5 0 0 1 22 7.87v8.196"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 20v2M12 14v2M12 8v2M12 2v2"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
 </svg>
 
@@ -34,6 +38,7 @@
     </div>
     <nav class="nav" aria-label="Sections">
       <a href="#overview" class="nav-item is-active"><svg><use href="#i-overview"/></svg>Overview</a>
+      <a href="#camera" class="nav-item"><svg><use href="#i-camera"/></svg>Camera</a>
       <a href="#connection" class="nav-item"><svg><use href="#i-usb"/></svg>Printer connection</a>
       <a href="#services" class="nav-item"><svg><use href="#i-server"/></svg>Services</a>
       <a href="#logs" class="nav-item"><svg><use href="#i-terminal"/></svg>Logs</a>
@@ -48,6 +53,7 @@
   <main class="main">
     <header class="page-head" id="overview">
       <div>
+        <p class="eyebrow"><span class="dot" id="head-dot"></span><span id="head-word">Connecting</span></p>
         <h1>Printer setup</h1>
         <p class="sub">Klipper, Moonraker and Mainsail on <span id="host">this computer</span></p>
       </div>
@@ -55,13 +61,15 @@
     </header>
 
     <!-- The one rich moment: live state -->
-    <section class="card state" aria-live="polite">
+    <section class="card is-moment state" aria-live="polite">
+      <div class="state-body">
       <div class="state-head">
         <div>
           <div class="state-label">Printer</div>
           <div class="state-word"><span class="dot" id="state-dot"></span><span id="state-word">Connecting</span></div>
           <div class="state-file" id="state-file"></div>
         </div>
+        <div class="state-side">
         <div class="temps">
           <div class="temp">
             <div class="temp-label">Nozzle</div>
@@ -74,16 +82,62 @@
             <div class="temp-target" id="t-bed-target">target off</div>
           </div>
         </div>
+        <a class="thumb" id="cam-thumb" href="#camera" title="Camera" hidden><img alt="Camera live view" id="cam-thumb-img"><span class="live-tag"><span class="dot ok"></span>live</span></a>
+        </div>
       </div>
       <div class="progress" id="progress" hidden>
         <div class="progress-row"><span id="progress-pct">0%</span><span id="progress-time"></span></div>
         <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
       </div>
       <pre class="state-msg" id="state-msg" hidden></pre>
+      </div>
       <div class="actions">
         <button class="btn" data-action="restart"><svg><use href="#i-rotate"/></svg>Restart Klipper</button>
         <button class="btn" data-action="firmware_restart"><svg><use href="#i-rotate"/></svg>Firmware restart</button>
         <span class="hint" id="sleep-hint"></span>
+      </div>
+    </section>
+
+    <section class="card is-moment cam" id="camera">
+      <div class="cam-frame" id="cam-frame">
+        <img alt="Camera live view" id="cam-img" hidden>
+        <span class="live-tag" id="cam-live" hidden><span class="dot ok"></span><span id="cam-live-text">live</span></span>
+        <div class="cam-empty" id="cam-empty">
+          <svg><use href="#i-camera"/></svg>
+          <div class="big" id="cam-empty-title">No camera</div>
+          <div id="cam-empty-text">Plug in a USB camera; it shows up here.</div>
+        </div>
+      </div>
+      <div class="cam-body">
+        <div class="card-head">
+          <h2>Camera</h2>
+          <div class="seg" id="cam-seg" role="radiogroup" aria-label="Camera">
+            <span class="seg-thumb"></span>
+            <button class="seg-btn" data-cam="auto" role="radio">On</button>
+            <button class="seg-btn" data-cam="off" role="radio">Off</button>
+          </div>
+        </div>
+        <p class="card-sub" id="cam-sub">Live view from a USB camera, also shown in Mainsail and used for timelapses</p>
+        <div class="notice" id="cam-notice" hidden>
+          <svg><use href="#i-alert"/></svg>
+          <div>
+            <div id="cam-notice-title"></div>
+            <div class="notice-sub" id="cam-notice-sub"></div>
+            <div class="cmd" id="cam-cmd-row" hidden><code id="cam-cmd"></code><button class="btn btn-ghost btn-sm" id="cam-copy" title="Copy"><svg><use href="#i-copy"/></svg>Copy</button></div>
+          </div>
+        </div>
+        <div class="cam-controls" id="cam-controls">
+          <label class="ctl grow">Device<select class="field" id="cam-device"></select></label>
+          <label class="ctl">Resolution<select class="field" id="cam-res">
+            <option value="640x480">640 × 480</option><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option>
+          </select></label>
+          <label class="ctl">Frame rate<select class="field" id="cam-fps">
+            <option value="5">5 fps</option><option value="10">10 fps</option><option value="15">15 fps</option><option value="24">24 fps</option><option value="30">30 fps</option>
+          </select></label>
+          <button class="btn btn-sm" id="cam-rotate" title="Rotate 90°"><svg><use href="#i-rotate-cw"/></svg><span id="cam-rot-label">0°</span></button>
+          <button class="btn btn-sm" id="cam-flip" title="Mirror" aria-pressed="false"><svg><use href="#i-flip"/></svg>Mirror</button>
+          <a class="btn btn-sm btn-ghost" id="cam-snap" href="/webcam/snapshot" target="_blank" rel="noopener"><svg><use href="#i-external"/></svg>Snapshot</a>
+        </div>
       </div>
     </section>
 
@@ -119,9 +173,10 @@
     <section class="card" id="logs">
       <div class="card-head">
         <h2>Logs</h2>
-        <div class="seg" role="tablist">
-          <button role="tab" class="seg-btn is-on" data-log="klippy" aria-selected="true">klippy.log</button>
-          <button role="tab" class="seg-btn" data-log="moonraker" aria-selected="false">moonraker.log</button>
+        <div class="seg" role="tablist" id="log-seg">
+          <span class="seg-thumb"></span>
+          <button role="tab" class="seg-btn mono is-on" data-log="klippy" aria-selected="true">klippy.log</button>
+          <button role="tab" class="seg-btn mono" data-log="moonraker" aria-selected="false">moonraker.log</button>
         </div>
         <div class="head-actions">
           <label class="check"><input type="checkbox" id="log-follow" checked> Follow</label>
@@ -141,7 +196,8 @@
     </section>
 
     <footer class="foot">
-      Interface rules after <a href="https://github.com/heydamir/unslop">unslop</a> by Damir Sokolovsky, CC BY 4.0
+      <span>Look after <a href="https://www.haj.trading/">haj</a></span>
+      <span>Interface rules after <a href="https://github.com/heydamir/unslop">unslop</a> by Damir Sokolovsky, CC BY 4.0</span>
     </footer>
   </main>
 </div>

@@ -13,7 +13,7 @@ let
 in
 {
   options.services.klipper-webui = {
-    enable = lib.mkEnableOption "Klipper with Mainsail (unslop restyle) and the klipper-webui setup hub";
+    enable = lib.mkEnableOption "Klipper with Mainsail (restyled), the klipper-webui setup hub and USB camera view";
 
     user = lib.mkOption {
       type = lib.types.str;
@@ -82,7 +82,7 @@ in
         isSystemUser = true;
         group = cfg.group;
         home = data;
-        extraGroups = [ "dialout" ];
+        extraGroups = [ "dialout" "video" ];
       };
     };
     users.groups = lib.mkIf (cfg.group == "klipper") { klipper = { }; };
@@ -155,7 +155,8 @@ in
       serviceConfig = {
         User = cfg.user;
         Group = cfg.group;
-        SupplementaryGroups = [ "dialout" ];
+        # dialout: serial port list; video: USB cameras (/dev/video*, streamed with ffmpeg)
+        SupplementaryGroups = [ "dialout" "video" ];
         ExecStart = lib.escapeShellArgs ([
           (lib.getExe webui.hub)
           "--data" data

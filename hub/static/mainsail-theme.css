@@ -1,0 +1,277 @@
+/* Mainsail restyle, injected by klipper-webui into Mainsail's index.html.
+ * Look after haj.trading: black abyss, sharp corners, hairline boxes, white outline
+ * buttons, Manrope ExtraLight headings, Geist Mono figures. No ASCII art.
+ * Process rules (sentence case, quiet chrome, one ease) after unslop by
+ * Damir Sokolovsky (github.com/heydamir/unslop, CC BY 4.0).
+ * Only overrides; Mainsail's features and layout stay as they are.
+ */
+@import url("/hub/static/tokens.css");
+
+/* ---------- colour: Vuetify theme variables ---------- */
+:root {
+  --v-primary-base: #ffffff !important;
+  --v-primary-lighten1: #ffffff !important;
+  --v-primary-darken1: #d9d9d9 !important;
+  --v-anchor-base: #ffffff !important;
+  --v-secondary-base: #141414 !important;
+  --v-accent-base: #ffffff !important;
+  --v-info-base: #a3c4f5 !important;
+  --v-success-base: var(--k-pos) !important;
+  --v-error-base: var(--k-neg) !important;
+  --v-warning-base: var(--k-warn) !important;
+}
+
+.v-application.theme--dark,
+.theme--dark.v-application,
+.theme--dark .v-main,
+.theme--dark.v-sheet { background-color: #000 !important; }
+
+/* ---------- sharp corners everywhere (dots and round icon buttons excepted) ---------- */
+.v-application .v-card, .v-application .v-sheet, .v-application .v-btn:not(.v-btn--round):not(.v-btn--fab),
+.v-application .v-input__slot, .v-application .v-text-field--outlined fieldset, .v-application .v-chip,
+.v-application .v-alert, .v-application .v-menu__content, .v-application .v-dialog,
+.v-application .v-btn-toggle, .v-application .v-btn-toggle > .v-btn.v-btn,
+.v-application .v-expansion-panel, .v-application .v-expansion-panels, .v-application .v-tooltip__content,
+.v-application .v-snack__wrapper, .v-application .v-progress-linear, .v-application .v-list,
+.v-application .v-select-list, .v-application .v-data-table, .v-application .rounded,
+.v-application [class*="rounded-"], .v-application .webcamImage, .v-application .webcamFpsOutput,
+.v-application img, .v-application video, .v-application canvas { border-radius: 0 !important; }
+
+/* ---------- type ---------- */
+.v-application,
+.v-application .text-h1, .v-application .text-h2, .v-application .text-h3,
+.v-application .text-h4, .v-application .text-h5, .v-application .text-h6,
+.v-application .headline, .v-application .title, .v-application .subtitle-1,
+.v-application .subtitle-2, .v-application .body-1, .v-application .body-2,
+.v-application .caption, .v-application .overline, .v-application .text-button {
+  font-family: var(--k-font) !important;
+}
+.v-application {
+  -webkit-font-smoothing: antialiased;
+  color: var(--k-text);
+  letter-spacing: -0.005em;
+}
+.v-application .text-h1, .v-application .text-h2, .v-application .text-h3,
+.v-application .text-h4, .v-application .text-h5, .v-application .headline,
+.v-application .v-card__title { font-weight: 200 !important; letter-spacing: -0.02em !important; }
+.v-application .v-card__title { font-size: 22px !important; }
+.v-application td, .v-application th, .v-application .v-progress-linear,
+.v-application .v-input input, .v-application .v-slider { font-variant-numeric: tabular-nums; }
+.v-application .font-weight-bold,
+.v-application .font-weight-black,
+.v-application b, .v-application strong { font-weight: 500 !important; }
+
+/* sentence case everywhere: no uppercase tracked labels */
+.v-application .v-btn,
+.v-application .v-tab,
+.v-application .v-list-item__title,
+.v-application .v-subheader,
+.v-application .text-uppercase,
+.v-application .overline,
+.v-application .v-chip,
+.v-application .v-data-table-header th {
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* mono for machine text: console, temps, coordinates, code */
+.v-application pre, .v-application code, .v-application kbd,
+.v-application .console-wrapper, .v-application .console-wrapper *,
+.v-application .v-alert__content .text-pre-wrap,
+.v-application .font-family-monospace,
+.v-application textarea.console-textarea,
+.v-application .cm-editor .cm-content { font-family: var(--k-mono) !important; }
+
+/* ---------- chrome: top bar and sidebar ---------- */
+.v-application .topbar.v-app-bar,
+.v-application header.topbar {
+  background: rgba(0, 0, 0, 0.85) !important;
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--k-line) !important;
+  box-shadow: none !important;
+}
+.v-application header.topbar .v-toolbar__title { font-weight: 300 !important; letter-spacing: -0.02em !important; }
+.v-application .v-navigation-drawer { background: #000 !important; }
+.v-application .v-navigation-drawer__image { display: none !important; } /* decorative polygon texture */
+.v-application .v-navigation-drawer__border { background: var(--k-line) !important; }
+
+.v-application .v-navigation-drawer .v-list-item {
+  position: relative;
+  min-height: 40px;
+  margin: 0 8px;
+  border: 0 !important;
+  color: var(--k-muted) !important;
+  transition: color var(--k-fast) var(--k-ease);
+}
+.v-application .v-navigation-drawer .v-list-item::before { opacity: 0 !important; }
+.v-application .v-navigation-drawer .v-list-item::after {
+  content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; min-height: 0;
+  background: #fff; transform: scaleY(0); transition: transform var(--k-slow) var(--k-ease);
+}
+.v-application .v-navigation-drawer .v-list-item:hover { color: #fff !important; }
+.v-application .v-navigation-drawer .v-list-item--active { background: transparent !important; color: #fff !important; }
+.v-application .v-navigation-drawer .v-list-item--active::after { transform: scaleY(1); }
+.v-application .v-navigation-drawer .nav-item.active-nav-item { border-color: transparent !important; }
+.v-application .v-navigation-drawer .v-list-item__title {
+  font-size: 14px !important;
+  font-weight: 300 !important;
+  line-height: 20px !important;
+}
+.v-application .v-navigation-drawer .v-list-item__icon { align-self: center !important; margin: 0 12px 0 0 !important; min-width: 20px; height: 20px; justify-content: center; }
+.v-application .v-navigation-drawer .v-list-item__icon .v-icon { color: inherit !important; font-size: 18px !important; height: 18px !important; width: 18px !important; }
+.v-application .v-navigation-drawer .v-list-item__icon .v-icon svg { width: 18px !important; height: 18px !important; }
+
+/* ---------- panels and cards: black, sharp, one hairline ---------- */
+.v-application .v-card.panel,
+.v-application .v-card.v-sheet.theme--dark:not(.v-menu__content *):not(.v-dialog *) {
+  background: rgba(0, 0, 0, 0.85) !important;
+  border: 1px solid var(--k-line-strong) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+.v-application .panel-toolbar,
+.v-application .panel .v-toolbar {
+  background: transparent !important;
+  border-bottom: 1px solid var(--k-line-strong);
+  box-shadow: none !important;
+}
+.v-application .panel-toolbar .v-toolbar__title,
+.v-application .panel-toolbar .subheading {
+  font-size: 17px !important;
+  font-weight: 300 !important;
+  letter-spacing: -0.015em !important;
+  color: #fff;
+}
+.v-application .panel-toolbar .v-toolbar__title .v-icon { color: var(--k-faint) !important; }
+.v-application .panel .v-divider,
+.v-application .v-divider.theme--dark { border-color: var(--k-line) !important; }
+/* the webcam panel gets the strong media-card frame */
+.v-application .panel.webcam-panel, .v-application #webcam-panel { border-color: var(--k-line-card) !important; }
+
+.v-application .panel .v-sheet.theme--dark:not(.v-toolbar):not(.v-btn):not(.v-input *):not(.v-card) { background-color: transparent; }
+.v-application [class*="elevation-"]:not(.v-menu__content):not(.v-dialog) { box-shadow: none !important; }
+
+/* floating layers: black with a strong hairline */
+.v-application .v-menu__content,
+.v-application .v-dialog > .v-card,
+.v-application .v-dialog .panel {
+  background: #000 !important;
+  border: 1px solid var(--k-line-card) !important;
+  box-shadow: none !important;
+}
+.v-application .v-menu__content .v-list,
+.v-application .v-menu__content .v-sheet { background: transparent !important; }
+.v-overlay__scrim { background: #000 !important; }
+.v-overlay--active .v-overlay__scrim { opacity: 0.7 !important; }
+
+/* ---------- buttons: square outlines, white fill on hover ---------- */
+.v-application .v-btn {
+  font-weight: 500 !important;
+  transition: background-color var(--k-fast) var(--k-ease), color var(--k-fast) var(--k-ease),
+              border-color var(--k-fast) var(--k-ease) !important;
+}
+.v-application .v-btn:not(.v-btn--round):not(.v-btn--icon) { font-size: 14px !important; }
+.v-application .v-btn--outlined { border-color: var(--k-line-ctl) !important; color: var(--k-text) !important; }
+.v-application .v-btn--outlined:hover { border-color: #fff !important; background: rgba(255, 255, 255, 0.1) !important; }
+.v-application .v-btn--outlined .v-icon { color: currentColor !important; }
+/* filled primary = solid white, black ink */
+.v-application .v-btn.primary:not(.v-btn--text):not(.v-btn--outlined) {
+  background-color: rgba(255, 255, 255, 0.85) !important; color: #000 !important; box-shadow: none !important;
+}
+.v-application .v-btn.primary:not(.v-btn--text):not(.v-btn--outlined):hover { background-color: #fff !important; }
+.v-application .v-btn.primary:not(.v-btn--text):not(.v-btn--outlined) .v-icon { color: #000 !important; }
+.v-application .v-btn::before { border-radius: 0; }
+/* other filled buttons: outline look */
+.v-application .v-btn.v-btn--has-bg:not(.primary):not(.error):not(.success):not(.warning) {
+  background-color: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--k-line-ctl) !important;
+}
+.v-application .v-btn.v-btn--has-bg:not(.primary):not(.error):not(.success):not(.warning):hover {
+  background-color: rgba(255, 255, 255, 0.1) !important; box-shadow: inset 0 0 0 1px #fff !important;
+}
+.v-application .v-btn.error:not(.v-btn--text):not(.v-btn--outlined) { background-color: transparent !important; color: var(--k-neg) !important; box-shadow: inset 0 0 0 1px rgba(244, 163, 180, 0.6) !important; }
+.v-application .v-btn.error:not(.v-btn--text):not(.v-btn--outlined):hover { background-color: rgba(244, 163, 180, 0.12) !important; }
+.v-application .v-btn-toggle { border: 1px solid rgba(255, 255, 255, 0.3) !important; padding: 2px; background: transparent !important; }
+.v-application .v-btn-toggle > .v-btn.v-btn { border: 0 !important; background: transparent !important; color: rgba(255, 255, 255, 0.6) !important; }
+.v-application .v-btn-toggle > .v-btn.v-btn--active { background: rgba(255, 255, 255, 0.8) !important; color: #000 !important; }
+.v-application .v-btn-toggle > .v-btn.v-btn--active .v-icon { color: #000 !important; }
+.v-application .v-btn-toggle > .v-btn.v-btn::before { opacity: 0 !important; }
+/* emergency stop: rose text, no shout */
+.v-application .topbar .v-btn.error--text,
+.v-application .topbar .v-btn .error--text { color: var(--k-neg) !important; }
+
+/* monochrome: primary-coloured text and icons become white */
+.v-application .primary--text { color: #fff !important; caret-color: #fff !important; }
+.v-application .v-btn.primary--text:not(.v-btn--active) .v-icon { color: var(--k-text-2) !important; }
+
+/* ---------- alerts ---------- */
+.v-application .v-alert {
+  background: #000 !important;
+  border: 1px solid var(--k-line-strong) !important;
+  color: var(--k-text) !important;
+}
+.v-application .v-alert--text::before { opacity: 0 !important; }
+.v-application .v-alert__border { width: 1px !important; opacity: 1 !important; }
+.v-application .v-alert .v-alert__content { color: var(--k-text) !important; }
+
+/* ---------- inputs ---------- */
+.v-application .v-text-field--outlined fieldset,
+.v-application .v-text-field--outlined:not(.v-input--is-focused) fieldset { border-color: var(--k-line-strong) !important; border-width: 1px !important; }
+.v-application .v-text-field--outlined.v-input--is-focused fieldset { border-color: #fff !important; }
+.v-application .v-input__slot { box-shadow: none !important; }
+.v-application .v-slider__track-background { background: rgba(255, 255, 255, 0.15) !important; }
+.v-application .v-slider__track-fill { background: #fff !important; }
+.v-application .v-slider__thumb { background: #fff !important; border-radius: 0 !important; width: 10px; height: 10px; }
+.v-application .v-slider__thumb::before { display: none; }
+.v-application .v-input--switch .v-input--switch__track { border-radius: 0 !important; }
+.v-application .v-input--switch .v-input--switch__thumb { border-radius: 0 !important; }
+.v-application .v-input--selection-controls__input .v-icon { color: rgba(255, 255, 255, 0.6) !important; }
+.v-application .v-input--is-label-active .v-input--selection-controls__input .v-icon { color: #fff !important; }
+
+/* ---------- tables, lists, tabs ---------- */
+.v-application .v-data-table { background: transparent !important; }
+.v-application .v-data-table > .v-data-table__wrapper > table > thead > tr > th {
+  font-size: 12px !important; font-weight: 400 !important; color: var(--k-muted) !important;
+  border-bottom: 1px solid var(--k-line-strong) !important;
+}
+.v-application .v-data-table > .v-data-table__wrapper > table > tbody > tr > td,
+.v-application .v-data-table > .v-data-table__wrapper > table > tbody > tr:not(:last-child) > td { border-bottom: 1px solid var(--k-line) !important; }
+.v-application .v-data-table tbody tr:hover:not(.v-data-table__expanded__content) { background: rgba(255, 255, 255, 0.05) !important; }
+.v-application .v-tabs-bar { background: transparent !important; }
+.v-application .v-tab { font-weight: 400 !important; font-size: 14px !important; color: var(--k-muted) !important; }
+.v-application .v-tab--active { color: #fff !important; }
+.v-application .v-tabs-slider { height: 1px; background: #fff !important; }
+
+.v-application .v-chip { font-weight: 400; border: 1px solid var(--k-line-strong) !important; background: transparent !important; }
+.v-application .v-badge__badge { box-shadow: none !important; font-weight: 500; color: #000 !important; }
+
+/* progress: thin white line on a faint track */
+.v-application .v-progress-linear__background { background: rgba(255, 255, 255, 0.12) !important; opacity: 1 !important; }
+.v-application .v-progress-linear__determinate.primary { background-color: #fff !important; }
+
+/* ---------- focus and motion ---------- */
+.v-application :focus-visible {
+  outline: 2px solid #fff !important;
+  outline-offset: 4px;
+}
+.v-application .v-btn:focus::before { opacity: 0.08 !important; }
+::selection { background: rgba(255, 255, 255, 0.85); color: #000; }
+@media (prefers-reduced-motion: reduce) {
+  .v-application *, .v-application *::before, .v-application *::after { transition: none !important; animation: none !important; }
+}
+
+/* ---------- hub link added by mainsail-bridge.js ---------- */
+.kw-hub-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 32px; padding: 0 12px; margin: 0 8px;
+  border: 1px solid var(--k-line-ctl);
+  color: var(--k-text) !important; background: transparent;
+  font: 500 13px/1 var(--k-font); letter-spacing: -0.015em; text-decoration: none;
+  transition: background-color var(--k-fast) var(--k-ease), border-color var(--k-fast) var(--k-ease);
+}
+.kw-hub-link:hover { background: rgba(255, 255, 255, 0.1); border-color: #fff; }
+.kw-hub-link svg { width: 16px; height: 16px; stroke: currentColor; opacity: 0.75; }
+@media (max-width: 600px) { .kw-hub-link span { display: none; } .kw-hub-link { padding: 0 8px; } }
+
+/* monochrome logo: Mainsail colours its paths inline, !important wins over that */
+.v-application .nav-logo path, .v-application .nav-logo text { fill: rgba(255, 255, 255, 0.9) !important; }

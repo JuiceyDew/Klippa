@@ -1,5 +1,5 @@
 {
-  description = "Klipper + Moonraker + Mainsail as a web UI, with an unslop restyle and a setup hub";
+  description = "Klipper + Moonraker + Mainsail as a web UI, restyled, with a setup hub and USB camera view";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
